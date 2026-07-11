@@ -124,7 +124,19 @@ def record_financial_event_handle_choice(choice):
     print(f"You selected: {RECORD_EVENT_OPTIONS[choice]}")
 
     if choice == 1:
-        deposit_event()
+        info = deposit_event()
+        event_summary(1, info)
+        
+
+    if choice == 2:
+        info = withdraw_event()
+        event_summary(2,info)
+
+    if choice == 3:
+        buy_stock_event()
+
+    if choice == 4:
+        sell_stock_event()
 
 # ==================================
 # Event Functions
@@ -135,8 +147,28 @@ def deposit_event():
     dollar_value = collect_dollar_value()
     to_account = collect_to_account()
 
-    deposit_array = [date, dollar_value, to_account]
-    print(deposit_array)
+    transaction = {"Date":date, 
+                    "Dollar Value":dollar_value, 
+                    "To Account":to_account}
+    return transaction
+    
+def withdraw_event():
+    date = collect_date()
+    dollar_value = collect_dollar_value()
+    from_account = collect_from_account()
+    to_account = collect_to_account()
+
+    transaction = {"Date":date, 
+                     "Dollar Value":dollar_value, 
+                     "From Account":from_account,
+                     "To Account":to_account}
+    return transaction
+
+def buy_stock_event():
+    pass
+
+def sell_stock_event():
+    pass
 # ==================================
 # Data Collection Functions
 # ==================================
@@ -148,7 +180,6 @@ def collect_date():
             return date_object
         except ValueError:
             print("Please enter a date in the correct format.")
-
 
 def collect_dollar_value():
     while True:
@@ -169,6 +200,23 @@ def collect_to_account():
         except ValueError:
             print("Please enter a valid account name.")
 
+def collect_from_account():
+    while True:
+        try:    
+            _ = str(input("What is the name of the account being withdrawn from?"))
+            if _ in account_names:
+                return _
+            else:
+                print("The account name you entered could not be found. Please try again.")
+        except ValueError:
+            print("Please enter a valid account name.")
+
+def event_summary(event, transaction):
+    print("Transaction Summary\n")
+    print(f"Event Type: {RECORD_EVENT_OPTIONS[event]}")
+    for _ in transaction:
+        print(f"{_}: {transaction[_]}")
+    
 
 # ==================================
 # Run Program
