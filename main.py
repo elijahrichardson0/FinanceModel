@@ -3,6 +3,8 @@
 # ==================================
 
 import datetime as dt
+import json
+import os
 
 # ==================================
 # Menu Options
@@ -13,7 +15,8 @@ OPTIONS = {
     2: "View Portfolio",
     3: "View Cash Flow",
     4: "Refresh Market Data",
-    5: "Exit"
+    5: "Manage Accounts",
+    6: "Exit"
 }
 
 RECORD_EVENT_OPTIONS = {
@@ -23,30 +26,35 @@ RECORD_EVENT_OPTIONS = {
     4: "Sell Stock",
 }
 
-status = "run"
+MANAGE_ACCOUNTS_OPTIONS = {
+    1: "Create Account",
+    2: "View Accounts",
+    3: "Delete Account"
+}
 
-# ==================================
-# Saved Accounts
-# ==================================
-
-account_names = ["checking"]
+ACCOUNT_TYPES_OPTIONS = {
+    1: "Checking",
+    2: "Savings",
+}
 
 # ==================================
 # Main Program
 # ==================================
 
 def main():
+    account_data = load_accounts()
+    print(account_data)
+
     print(
         "==================================\n"
         "    Financial Operating System    \n"
         "==================================\n\n"
     )
-
     
     while True:
         display_options(OPTIONS)
         choice = get_user_choice(OPTIONS)
-        status = handle_choice(choice)
+        status = handle_choice(choice, account_data)
         print(f"status is set to {status}.")
         if status == "exit":
             break
@@ -82,32 +90,39 @@ def get_user_choice(entry):
         except ValueError:
             print("Please enter a valid number.")
 
-def record_financial_event():
+def record_financial_event(account_data):
     display_options(RECORD_EVENT_OPTIONS)
     choice = get_user_choice(RECORD_EVENT_OPTIONS)
-    record_financial_event_handle_choice(choice)
+    record_financial_event_handle_choice(choice, account_data)
 
+def manage_accounts(account_data):
+    display_options(MANAGE_ACCOUNTS_OPTIONS)
+    choice = get_user_choice(MANAGE_ACCOUNTS_OPTIONS)
+    manage_accounts_handle_choice(choice, account_data)
 # ==================================
 # Main Menu Handling Functions
 # ==================================
 
-def handle_choice(choice):
+def handle_choice(choice, account_data):
 
     print(f"You selected: {OPTIONS[choice]}")
 
-    if choice == 1:
-        record_financial_event()
+    if OPTIONS[choice] == "Record Financial Event":
+        record_financial_event(account_data)
         
-    if choice == 2:
+    if OPTIONS[choice] == "View Portfolio":
         pass
 
-    if choice == 3:
+    if OPTIONS[choice] == "View Cash Flow":
         pass
 
-    if choice == 4:
+    if OPTIONS[choice] == "Refresh Market Data":
         pass
 
-    if choice == 5:
+    if OPTIONS[choice] == "Manage Accounts":
+        manage_accounts(account_data)
+
+    if OPTIONS[choice] == "Exit":
         status = "exit"
         return status
         
@@ -116,52 +131,64 @@ def handle_choice(choice):
     return status
 
 # ==================================
-# Record Event Functions
+# Handle Event Functions
 # ==================================
 
-def record_financial_event_handle_choice(choice):
+def record_financial_event_handle_choice(choice, account_data):
 
     print(f"You selected: {RECORD_EVENT_OPTIONS[choice]}")
 
-    if choice == 1:
-        info = deposit_event()
+    if RECORD_EVENT_OPTIONS[choice] == "Deposit":
+        info = deposit_event(account_data)
         event_summary(1, info)
         
 
-    if choice == 2:
-        info = withdraw_event()
+    if RECORD_EVENT_OPTIONS[choice] == "Withdraw":
+        info = withdraw_event(account_data)
         event_summary(2,info)
 
-    if choice == 3:
+    if RECORD_EVENT_OPTIONS[choice] == "Buy Stock":
         buy_stock_event()
 
-    if choice == 4:
+    if RECORD_EVENT_OPTIONS[choice] == "Sell Stock":
         sell_stock_event()
+
+def manage_accounts_handle_choice(choice, account_data):
+    print(f"You selected: {MANAGE_ACCOUNTS_OPTIONS[choice]}")
+
+    if MANAGE_ACCOUNTS_OPTIONS[choice] == "Create Account":
+        create_account(account_data)
+
+    if MANAGE_ACCOUNTS_OPTIONS[choice] == "View Accounts":
+        pass
+
+    if MANAGE_ACCOUNTS_OPTIONS[choice] == "Delete Account":
+        pass
 
 # ==================================
 # Event Functions
 # ==================================
-
-def deposit_event():
+    # ==============================
+    # Record Financial Event
+    # ==============================
+def deposit_event(account_data):
     date = collect_date()
     dollar_value = collect_dollar_value()
-    to_account = collect_to_account()
+    to_account = collect_to_account(account_data)
 
     transaction = {"Date":date, 
                     "Dollar Value":dollar_value, 
                     "To Account":to_account}
     return transaction
     
-def withdraw_event():
+def withdraw_event(account_data):
     date = collect_date()
     dollar_value = collect_dollar_value()
-    from_account = collect_from_account()
-    to_account = collect_to_account()
+    from_account = collect_from_account(account_data)
 
     transaction = {"Date":date, 
                      "Dollar Value":dollar_value, 
-                     "From Account":from_account,
-                     "To Account":to_account}
+                     "From Account":from_account,}
     return transaction
 
 def buy_stock_event():
@@ -169,6 +196,20 @@ def buy_stock_event():
 
 def sell_stock_event():
     pass
+
+    # ==============================
+    # Manage Account
+    # ==============================
+def create_account(account_data):
+    new_account_name = collect_account_name()
+    new_account_type = collect_account_type()
+
+    # Build account dictionary
+
+    # Add it to account_data
+
+    # Save account_data
+
 # ==================================
 # Data Collection Functions
 # ==================================
@@ -177,7 +218,7 @@ def collect_date():
         try:
             _ = input("Enter a date (YYYY-MM-DD): ")
             date_object = dt.datetime.strptime(_, "%Y-%m-%d").date()
-            return date_object
+            return str(date_object)
         except ValueError:
             print("Please enter a date in the correct format.")
 
@@ -189,27 +230,26 @@ def collect_dollar_value():
         except ValueError:
             print("Please enter a valid dollar value (e.g. 123.45).")
 
-def collect_to_account():
+def collect_to_account(account_data):
     while True:
-        try:    
-            _ = str(input("What is the name of the account being deposited to?"))
-            if _ in account_names:
-                return _
-            else:
-                print("The account name you entered could not be found. Please try again.")
-        except ValueError:
-            print("Please enter a valid account name.")
+        account_input = input(
+            "What is the name of the account being deposited to? "
+        )
+        account = find_account_name(account_input, account_data)
+        if account:
+            return account
+        
+        print("The account name you entered could not be found. Please try again.")
 
-def collect_from_account():
-    while True:
-        try:    
-            _ = str(input("What is the name of the account being withdrawn from?"))
-            if _ in account_names:
-                return _
-            else:
-                print("The account name you entered could not be found. Please try again.")
-        except ValueError:
-            print("Please enter a valid account name.")
+def collect_from_account(account_data):
+    while True:    
+        account_input = input("What is the name of the account being withdrawn from?")
+            
+        account = find_account_name(account_input, account_data)
+        if account:
+            return account
+        
+        print("The account name you entered could not be found. Please try again.")
 
 def event_summary(event, transaction):
     print("Transaction Summary\n")
@@ -217,6 +257,35 @@ def event_summary(event, transaction):
     for _ in transaction:
         print(f"{_}: {transaction[_]}")
     
+def collect_account_name():
+    new_account_name = input("Please name your account: ")
+    return new_account_name
+
+def collect_account_type():
+    for _ in ACCOUNT_TYPES_OPTIONS:
+        print(f"{_}. {ACCOUNT_TYPES_OPTIONS[_]}")
+    new_account_type = input("Which type of account would you like to make?\n")
+
+
+# ==================================
+# Program Setup
+# ==================================
+def load_accounts():
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    filepath = os.path.join(base_dir, "data", "accounts.json")
+    with open(filepath, "r") as _:
+        return json.load(_)
+
+
+# ==================================
+# Data Search
+# ==================================
+def find_account_name(input_name, account_data):
+    for account in account_data:
+        if account.lower() == input_name.lower():
+            return account
+        
+    return None
 
 # ==================================
 # Run Program
